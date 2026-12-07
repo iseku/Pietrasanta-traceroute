@@ -392,7 +392,12 @@ static void tcp_send_probe(probe* pb, int ttl, int probe_idx)
         char destination_address[INET6_ADDRSTRLEN] = {};
         snprintf(source_address, sizeof(source_address), "%s", addr2str(&src));
         snprintf(destination_address, sizeof(destination_address), "%s", addr2str(&dest_addr));
-        snprintf(five_tuple, sizeof(five_tuple), "%s%s%s:%u->%s%s%s:%u", (dest_addr.sa.sa_family == AF_INET6) ? "[" : "", source_address, (dest_addr.sa.sa_family == AF_INET6) ? "]" : "", ntohs(th->source), (dest_addr.sa.sa_family == AF_INET6) ? "[" : "", destination_address, (dest_addr.sa.sa_family == AF_INET6) ? "]" : "", ntohs(dest_port));
+        #ifdef __APPLE__
+        uint16_t source_port = th->th_sport;
+        #else
+        uint16_t source_port = th->source;
+        #endif
+        snprintf(five_tuple, sizeof(five_tuple), "%s%s%s:%u->%s%s%s:%u", (dest_addr.sa.sa_family == AF_INET6) ? "[" : "", source_address, (dest_addr.sa.sa_family == AF_INET6) ? "]" : "", ntohs(source_port), (dest_addr.sa.sa_family == AF_INET6) ? "[" : "", destination_address, (dest_addr.sa.sa_family == AF_INET6) ? "]" : "", ntohs(dest_port));
         pb->five_tuple = strdup(five_tuple);
     }
     

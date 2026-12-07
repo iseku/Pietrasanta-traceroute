@@ -1769,7 +1769,11 @@ static void do_it(void)
 
                                 if(n+1 < end) {
                                     probes[n+1].exit_please = 1;
-                                    sem_post(&probe_semaphore);
+                                    #ifdef __APPLE__
+                                        dispatch_semaphore_signal(probe_semaphore);
+                                    #else
+                                        sem_post(&probe_semaphore);
+                                    #endif
                                 }
 
                                 exit_please = 1;

@@ -1980,6 +1980,13 @@ void tune_socket(int sk)
             error("setsockopt IPV6_MTU_DISCOVER");
 
         if(flow_label) {
+            #ifdef __APPLE__
+            /*  The flow label API (IPV6_FLOWLABEL_MGR) is a Linux-only socket
+                option (its number comes from linux/in6.h, see flowlabel.h):
+                macOS has no user-space IPv6 flow label support. Warn and
+                continue without it.                                       */
+            fprintf(stderr, "warning: IPv6 flow labels are not supported on macOS, ignoring --flowlabel\n");
+            #else
             struct in6_flowlabel_req flr;
 
             memset(&flr, 0, sizeof(flr));
@@ -1991,6 +1998,7 @@ void tune_socket(int sk)
 
             if(setsockopt(sk, IPPROTO_IPV6, IPV6_FLOWLABEL_MGR, &flr, sizeof(flr)) < 0)
                 error("setsockopt IPV6_FLOWLABEL_MGR");
+            #endif
         }
 
         if(tos) {
@@ -1999,11 +2007,16 @@ void tune_socket(int sk)
                 error("setsockopt IPV6_TCLASS");
         }
 
+        #ifndef __APPLE__
+        /*  IPV6_FLOWINFO_SEND (numbered from linux/in6.h) does not exist on
+            macOS, where setsockopt would fail with ENOPROTOOPT and abort the
+            program. Traffic class is applied through IPV6_TCLASS above.   */
         if(tos || flow_label) {
             i = 1;
             if(setsockopt(sk, IPPROTO_IPV6, IPV6_FLOWINFO_SEND, &i, sizeof(i)) < 0) 
                 error("setsockopt IPV6_FLOWINFO_SEND");
         }
+        #endif
     }
 
     if(noroute) {
